@@ -1,6 +1,6 @@
 import { estado } from "./estado.js";
 import { guardarUltimoProjeto } from "./armazenamento.js";
-import { celulasCarregar, celulasDescartar, celulasLimiteCamadaY, celulasPercorrer } from "./celulas.js";
+import { celulasCarregar, celulasDescartar, celulasLimiteCamadaY, celulasPercorrer, celulasMontarChave } from "./celulas.js";
 import { abasSincronizar } from "./painel/abas.js";
 import { historicoZerar } from "./historico.js";
 import { listaSincronizar, listaMarcarSelecionada } from "./painel/lista.js";
@@ -137,6 +137,7 @@ function desenharCamadaY(nivelY, opacidade) {
     const limites = calcularLimitesVisiveis();
     const tamanho = estado.camera.pixelsPorCelula;
     const idEmEdicao = estado.previaForma !== null ? estado.previaForma.idForma : null;
+    const selecaoCamadaAtual = estado.previaSelecao !== null && estado.previaSelecao.nivelY === nivelY && estado.camadaAtiva === nivelY;
     let corAtual = null;
 
     contexto.globalAlpha = opacidade;
@@ -145,6 +146,10 @@ function desenharCamadaY(nivelY, opacidade) {
         const celula = lista[0];
 
         if (idEmEdicao !== null && celula.idForma === idEmEdicao) {
+            return;
+        }
+
+        if (selecaoCamadaAtual && estado.previaSelecao.chaves.has(celulasMontarChave(celulaX, celulaZ))) {
             return;
         }
 
@@ -191,6 +196,39 @@ function desenharPreviaForma() {
         if (celulaX < limites.primeiraCelulaX || celulaX >= limites.ultimaCelulaX
             || celulaZ < limites.primeiraCelulaZ || celulaZ >= limites.ultimaCelulaZ) {
             continue;
+        }
+
+        contexto.fillRect(celulaXParaPixel(celulaX), celulaZParaPixel(celulaZ), tamanho, tamanho);
+    }
+
+    contexto.globalAlpha = 1;
+}
+
+function desenharPreviaSelecao() {
+    if (estado.previaSelecao === null) {
+        return;
+    }
+
+    const limites = calcularLimitesVisiveis();
+    const tamanho = estado.camera.pixelsPorCelula;
+    const deslocamentoX = estado.previaSelecao.deslocamentoX;
+    const deslocamentoZ = estado.previaSelecao.deslocamentoZ;
+    let corAtual = null;
+
+    contexto.globalAlpha = 0.6;
+
+    for (const celula of estado.previaSelecao.celulas) {
+        const celulaX = celula.celulaX + deslocamentoX;
+        const celulaZ = celula.celulaZ + deslocamentoZ;
+
+        if (celulaX < limites.primeiraCelulaX || celulaX >= limites.ultimaCelulaX
+            || celulaZ < limites.primeiraCelulaZ || celulaZ >= limites.ultimaCelulaZ) {
+            continue;
+        }
+
+        if (celula.cor !== corAtual) {
+            contexto.fillStyle = celula.cor;
+            corAtual = celula.cor;
         }
 
         contexto.fillRect(celulaXParaPixel(celulaX), celulaZParaPixel(celulaZ), tamanho, tamanho);
@@ -258,6 +296,7 @@ function redesenhar() {
     limparDesenho();
     desenharCelulas();
     desenharPreviaForma();
+    desenharPreviaSelecao();
     criarGrid();
     destacarCelula();
 
@@ -322,6 +361,8 @@ export function exibirProjeto(projeto) {
     estado.formas = new Map();
     estado.proximaIdForma = 1;
     estado.previaForma = null;
+    estado.previaSelecao = null;
+    estado.areaSelecao = null;
     celulasCarregar(camadas ?? []);
     carregarFormas(camadas ?? []);
     estado.celulaDestacada = null;
@@ -344,6 +385,8 @@ export function limparProjeto() {
     estado.formas = new Map();
     estado.proximaIdForma = 1;
     estado.previaForma = null;
+    estado.previaSelecao = null;
+    estado.areaSelecao = null;
     estado.celulaDestacada = null;
     reiniciarCamadaY();
     estado.abaAtiva = null;

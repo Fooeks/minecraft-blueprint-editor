@@ -7,6 +7,7 @@ import { formaInserir, formaAtualizar, formaEventoRascunhoMudou, formaEventoSele
 import { historicoFecharAcao, historicoIniciarAcao } from "../historico.js";
 import { celulasBloqueada, celulasEventoMudou, celulasObter } from "../celulas.js";
 import { camadaYMudar } from "../camada.js";
+import { selecaoDescartar } from "../selecao.js";
 
 const formasCampoX = document.getElementById("campo-forma-dimensao-x");
 const formasCampoZ = document.getElementById("campo-forma-dimensao-z");
@@ -214,6 +215,7 @@ function formasCriarPrevia() {
         return;
     }
 
+    selecaoDescartar();
     formasCampoX.value = Math.min(10, estado.projetoAberto.dimensaoX);
     formasCampoZ.value = Math.min(10, estado.projetoAberto.dimensaoZ);
     formasCampoLados.value = 4;
@@ -241,6 +243,7 @@ function formasSelecionar(idForma) {
         return;
     }
 
+    selecaoDescartar();
     selecionarFerramenta("selecao");
 
     formasCampoX.value = forma.dimensaoX;

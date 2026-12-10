@@ -5,6 +5,7 @@ import { celulasEventoMudou } from "../celulas.js";
 import { historicoAoMudar, historicoDesfazer, historicoRefazer } from "../historico.js";
 import { campoDeTexto, janelaAberta } from "./ativa.js";
 import { formaRascunhoDescartar } from "../forma.js";
+import { selecaoDescartar } from "../selecao.js";
 
 const desfazerBotao = document.getElementById("ferr-desfazer");
 const refazerBotao = document.getElementById("ferr-refazer");
@@ -28,6 +29,7 @@ function desfazerAplicar(funcaoHistorico) {
     }
 
     formaRascunhoDescartar();
+    selecaoDescartar();
     camadaYMudar(nivelY);
     pedirRedesenho();
     document.dispatchEvent(new Event(celulasEventoMudou));

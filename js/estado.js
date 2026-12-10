@@ -15,6 +15,8 @@ export const estado = {
     formas: new Map(),
     proximaIdForma: 1,
     previaForma: null,
+    previaSelecao: null,
+    areaSelecao: null,
     alteracoesPendentes: false,
     versaoAlteracoes: 0,
     historico: {

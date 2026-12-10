@@ -4,7 +4,7 @@ const celulasMultiplicador = 1000;
 const celulasListaVazia = Object.freeze([]);
 export const celulasEventoMudou = "celulamudou";
 
-function celulasMontarChave(celulaX, celulaZ) {
+export function celulasMontarChave(celulaX, celulaZ) {
     return celulaX * celulasMultiplicador + celulaZ;
 }
 

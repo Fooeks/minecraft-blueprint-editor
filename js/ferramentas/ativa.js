@@ -1,5 +1,6 @@
 import { estado } from "../estado.js";
 import { pedirRedesenho } from "../grid.js";
+import { selecaoDescartar } from "../selecao.js";
 
 const nomesFerramentas = ["selecao", "mover", "pincel", "balde", "borracha", "regua"];
 const atalhosFerramentas = { p: "pincel", e: "borracha", v: "selecao" };
@@ -23,6 +24,7 @@ export function selecionarFerramenta(ferramenta) {
 
     if (ferramenta !== "selecao" && ferramenta !== "mover") {
         estado.previaForma = null;
+        selecaoDescartar();
     }
 
     marcarAtiva(ferramenta);
