@@ -1,11 +1,42 @@
 import { estado } from "../estado.js";
-import { selecaoCriar, selecaoDescartar } from "../selecao.js";
+import { selecaoCriar, selecaoDescartar, selecaoCapturar } from "../selecao.js";
 import { celulasObter, celulasBloqueada } from "../celulas.js";
 import { geometriaDentro } from "../geometria.js";
 import { pedirRedesenho, pixelParaCelulaX, pixelParaCelulaZ, verificarPosicaoCelula } from "../grid.js";
 import { janelaAberta, campoDeTexto } from "./ativa.js";
+import { formaEventoSelecionar } from "../forma.js";
 
 const multiplaGrid = document.getElementById("grid-desenho");
+
+let multiplaArrasto = null;
+
+function multiplaCelulaLimitada(evento) {
+    const celulaX = Math.floor(pixelParaCelulaX(evento.offsetX));
+    const celulaZ = Math.floor(pixelParaCelulaZ(evento.offsetY));
+    const ultimaCelulaX = estado.projetoAberto.dimensaoX - 1;
+    const ultimaCelulaZ = estado.projetoAberto.dimensaoZ - 1;
+
+    return {
+        celulaX: Math.max(0, Math.min(celulaX, ultimaCelulaX)),
+        celulaZ: Math.max(0, Math.min(celulaZ, ultimaCelulaZ))
+    };
+}
+
+function multiplaArrastoIniciar(evento, celulaX, celulaZ) {
+    multiplaArrasto = {
+        celulaX: celulaX,
+        celulaZ: celulaZ
+    };
+
+    estado.areaSelecao = {
+        celulaX1: celulaX,
+        celulaZ1: celulaZ,
+        celulaX2: celulaX,
+        celulaZ2: celulaZ
+    };
+
+    multiplaGrid.setPointerCapture(evento.pointerId);
+}
 
 function multiplaPonteiroBaixo(evento) {
     if (estado.projetoAberto === null) {
@@ -45,6 +76,78 @@ function multiplaPonteiroBaixo(evento) {
     }
 
     selecaoDescartar();
+    multiplaArrastoIniciar(evento, celulaX, celulaZ);
+    pedirRedesenho();
+}
+
+function multiplaPonteiroMover(evento) {
+    if (multiplaArrasto === null) {
+        return;
+    }
+
+    if (estado.projetoAberto === null || estado.ferramenta !== "selecao" || estado.areaSelecao === null) {
+        return;
+    }
+
+    const fim = multiplaCelulaLimitada(evento);
+
+    if (fim.celulaX === estado.areaSelecao.celulaX2 && fim.celulaZ === estado.areaSelecao.celulaZ2) {
+        return;
+    }
+
+    estado.areaSelecao = {
+        ...estado.areaSelecao,
+        celulaX2: fim.celulaX,
+        celulaZ2: fim.celulaZ
+    };
+
+    pedirRedesenho();
+}
+
+function multiplaLimitesDaArea(area) {
+    return {
+        primeiraCelulaX: Math.min(area.celulaX1, area.celulaX2),
+        ultimaCelulaX: Math.max(area.celulaX1, area.celulaX2) + 1,
+        primeiraCelulaZ: Math.min(area.celulaZ1, area.celulaZ2),
+        ultimaCelulaZ: Math.max(area.celulaZ1, area.celulaZ2) + 1
+    };
+}
+
+function multiplaPonteiroSoltar() {
+    if (multiplaArrasto === null) {
+        return;
+    }
+
+    const area = estado.areaSelecao;
+
+    multiplaArrasto = null;
+    estado.areaSelecao = null;
+
+    if (estado.projetoAberto === null || estado.ferramenta !== "selecao" || area === null) {
+        pedirRedesenho();
+        return;
+    }
+
+    const limites = multiplaLimitesDaArea(area);
+    const captura = selecaoCapturar(estado.camadaAtiva, limites);
+
+    if (captura.celulas.length === 0) {
+        selecaoDescartar();
+        pedirRedesenho();
+        return;
+    }
+
+    const soltas = captura.celulas.some(celula => celula.idForma === null);
+
+    if (captura.idsFormas.size === 1 && !soltas) {
+        const [idForma] = captura.idsFormas;
+
+        document.dispatchEvent(new CustomEvent(formaEventoSelecionar, { detail: { idForma: idForma } }));
+        pedirRedesenho();
+        return;
+    }
+
+    selecaoCriar(estado.camadaAtiva, captura.celulas, captura.idsFormas);
     pedirRedesenho();
 }
 
@@ -71,5 +174,8 @@ function multiplaTeclado(evento) {
 
 export function multiplaIniciar() {
     multiplaGrid.addEventListener("pointerdown", multiplaPonteiroBaixo);
+    multiplaGrid.addEventListener("pointermove", multiplaPonteiroMover);
+    multiplaGrid.addEventListener("pointerup", multiplaPonteiroSoltar);
+    multiplaGrid.addEventListener("pointercancel", multiplaPonteiroSoltar);
     document.addEventListener("keydown", multiplaTeclado);
 }

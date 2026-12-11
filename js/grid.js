@@ -237,6 +237,34 @@ function desenharPreviaSelecao() {
     contexto.globalAlpha = 1;
 }
 
+const areaContorno = 2;
+const areaContornoCor = "rgba(200, 60, 60, 0.85)";
+const areaPreenchimentoCor = "rgba(200, 60, 60, 0.15)";
+
+function desenharAreaSelecao() {
+    if (estado.areaSelecao === null) {
+        return;
+    }
+
+    const tamanho = estado.camera.pixelsPorCelula;
+    const primeiraCelulaX = Math.min(estado.areaSelecao.celulaX1, estado.areaSelecao.celulaX2);
+    const ultimaCelulaX = Math.max(estado.areaSelecao.celulaX1, estado.areaSelecao.celulaX2) + 1;
+    const primeiraCelulaZ = Math.min(estado.areaSelecao.celulaZ1, estado.areaSelecao.celulaZ2);
+    const ultimaCelulaZ = Math.max(estado.areaSelecao.celulaZ1, estado.areaSelecao.celulaZ2) + 1;
+
+    const x = celulaXParaPixel(primeiraCelulaX);
+    const z = celulaZParaPixel(primeiraCelulaZ);
+    const dimensaoX = (ultimaCelulaX - primeiraCelulaX) * tamanho;
+    const dimensaoZ = (ultimaCelulaZ - primeiraCelulaZ) * tamanho;
+
+    contexto.fillStyle = areaPreenchimentoCor;
+    contexto.fillRect(x, z, dimensaoX, dimensaoZ);
+
+    contexto.strokeStyle = areaContornoCor;
+    contexto.lineWidth = areaContorno;
+    contexto.strokeRect(x + areaContorno / 2, z + areaContorno / 2, dimensaoX - areaContorno, dimensaoZ - areaContorno);
+}
+
 function limparDesenho() {
     contexto.clearRect(0, 0, gridDesenho.width, gridDesenho.height);
 }
@@ -297,6 +325,7 @@ function redesenhar() {
     desenharCelulas();
     desenharPreviaForma();
     desenharPreviaSelecao();
+    desenharAreaSelecao();
     criarGrid();
     destacarCelula();
 
